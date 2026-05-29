@@ -1,0 +1,849 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}DineBoard — Café Menu{% endblock %}
+
+{% block extra_head %}
+<style>
+/* ── Hero split layout ─────────────────────────────────── */
+.hero-wrap {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0;
+    min-height: 88vh;
+    position: relative;
+    overflow: hidden;
+}
+
+/* Left panel — content */
+.hero-left {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 5rem 8% 4rem 8%;
+    position: relative;
+    z-index: 2;
+}
+
+/* Right panel — visual mosaic */
+.hero-right {
+    position: relative;
+    overflow: hidden;
+    background: var(--bg-surface-solid);
+}
+
+/* Dot-pattern overlay on the whole hero */
+.hero-wrap::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(circle, rgba(212,163,87,0.10) 1px, transparent 1px);
+    background-size: 28px 28px;
+    pointer-events: none;
+    z-index: 1;
+}
+
+/* Warm gradient wash on left */
+.hero-left::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse 80% 70% at 10% 40%, rgba(212,163,87,0.12) 0%, transparent 70%);
+    pointer-events: none;
+}
+
+/* ── Floating food mosaic grid ─────────────────────────── */
+.food-mosaic {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    grid-template-rows: repeat(3, 1fr);
+    gap: 10px;
+    padding: 10px;
+}
+.mosaic-cell {
+    border-radius: 18px;
+    overflow: hidden;
+    position: relative;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.45);
+    transition: transform 0.4s cubic-bezier(0.4,0,0.2,1);
+}
+.mosaic-cell img {
+    width: 100%; height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform 0.5s cubic-bezier(0.4,0,0.2,1);
+}
+.mosaic-cell:hover img { transform: scale(1.06); }
+
+/* Overlay label on each mosaic cell */
+.mosaic-label {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    padding: 1rem 0.85rem 0.65rem;
+    background: linear-gradient(to top, rgba(0,0,0,0.72) 0%, transparent 100%);
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: rgba(255,255,255,0.92);
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+}
+
+/* Taller first cell */
+.mosaic-cell:nth-child(1) { grid-row: span 2; border-radius: 20px 20px 18px 18px; }
+.mosaic-cell:nth-child(4) { grid-row: span 2; }
+
+/* Floating badge on hero right */
+.hero-badge {
+    position: absolute;
+    z-index: 10;
+    background: var(--primary);
+    color: var(--text-inverse);
+    font-family: var(--font-heading);
+    font-size: 0.78rem;
+    font-weight: 700;
+    padding: 0.5rem 0.9rem;
+    border-radius: 30px;
+    box-shadow: 0 4px 16px var(--primary-glow);
+    white-space: nowrap;
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    animation: floatBadge 3s ease-in-out infinite;
+}
+.hero-badge-1 { top: 12%; right: 8%; }
+.hero-badge-2 { bottom: 14%; left: 6%; }
+@keyframes floatBadge {
+    0%,100% { transform: translateY(0); }
+    50%      { transform: translateY(-8px); }
+}
+
+/* Diagonal separator between left and right */
+.hero-divider {
+    position: absolute;
+    top: 0; bottom: 0;
+    left: calc(50% - 32px);
+    width: 64px;
+    background: var(--bg-base);
+    clip-path: polygon(30% 0%, 100% 0%, 70% 100%, 0% 100%);
+    z-index: 3;
+}
+body.light-theme .hero-divider { background: var(--bg-base); }
+
+/* ── Hero left content ─────────────────────────────────── */
+.hero-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 1.4px;
+    text-transform: uppercase;
+    color: var(--primary);
+    border: 1.5px solid rgba(212,163,87,0.3);
+    background: rgba(212,163,87,0.08);
+    padding: 0.35rem 0.9rem;
+    border-radius: 30px;
+    margin-bottom: 1.5rem;
+    width: fit-content;
+}
+.hero-h1 {
+    font-family: var(--font-heading);
+    font-size: clamp(2.4rem, 4.5vw, 3.6rem);
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.5px;
+    margin-bottom: 1.25rem;
+    color: var(--text-main);
+}
+.hero-h1 em {
+    font-style: normal;
+    background: linear-gradient(125deg, var(--primary) 20%, var(--accent) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+.hero-sub {
+    font-size: 1rem;
+    color: var(--text-muted);
+    line-height: 1.75;
+    max-width: 420px;
+    margin-bottom: 2rem;
+}
+
+/* Search bar */
+.hero-search {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    padding: 0.55rem 0.55rem 0.55rem 1.25rem;
+    border-radius: 50px;
+    border: 1.5px solid var(--border-subtle);
+    background: var(--bg-surface);
+    backdrop-filter: blur(12px);
+    max-width: 440px;
+    width: 100%;
+    margin-bottom: 2.25rem;
+    transition: all 0.25s;
+}
+.hero-search:focus-within {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px var(--primary-glow);
+}
+.hero-search input {
+    flex: 1;
+    background: transparent;
+    color: var(--text-main);
+    font-size: 0.92rem;
+}
+.hero-search input::placeholder { color: var(--text-muted); }
+
+/* Stats row */
+.hero-stats {
+    display: flex;
+    gap: 2rem;
+    flex-wrap: wrap;
+}
+.hero-stat { display: flex; flex-direction: column; }
+.hero-stat-num {
+    font-family: var(--font-heading);
+    font-size: 1.9rem;
+    font-weight: 700;
+    color: var(--primary);
+    line-height: 1;
+    transition: all 0.6s;
+}
+.hero-stat-label {
+    font-size: 0.74rem;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.7px;
+    margin-top: 0.2rem;
+}
+
+/* ── Category nav — full horizontal scroll ─────────────── */
+.categories-nav {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: var(--bg-base);
+    border-bottom: 1px solid var(--border-subtle);
+}
+.categories-nav-inner {
+    display: flex;
+    align-items: center;
+    padding: 0 5%;
+    position: relative;
+}
+/* Fade-out hints on both sides */
+.categories-nav-inner::before,
+.categories-nav-inner::after {
+    content: '';
+    position: absolute;
+    top: 0; bottom: 0;
+    width: 40px;
+    pointer-events: none;
+    z-index: 2;
+}
+.categories-nav-inner::before {
+    left: calc(5% - 2px);
+    background: linear-gradient(to right, var(--bg-base), transparent);
+}
+.categories-nav-inner::after {
+    right: calc(5% - 2px);
+    background: linear-gradient(to left, var(--bg-base), transparent);
+}
+
+.categories-track {
+    display: flex;
+    gap: 0.35rem;
+    padding: 0.85rem 0;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    scroll-padding: 0 8px;
+    width: 100%;
+}
+.categories-track::-webkit-scrollbar { display: none; }
+
+.cat-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.5rem 1.1rem;
+    border-radius: 50px;
+    border: 1.5px solid var(--border-subtle);
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 0.84rem;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+    scroll-snap-align: start;
+    transition: all 0.22s cubic-bezier(0.4,0,0.2,1);
+    -webkit-tap-highlight-color: transparent;
+}
+.cat-tab:hover {
+    color: var(--text-main);
+    border-color: rgba(212,163,87,0.4);
+    background: rgba(212,163,87,0.06);
+}
+.cat-tab.active {
+    background: var(--primary);
+    color: var(--text-inverse);
+    border-color: var(--primary);
+    box-shadow: 0 3px 12px var(--primary-glow);
+}
+.cat-emoji { font-size: 0.95rem; line-height: 1; }
+.cat-count {
+    font-size: 0.68rem;
+    font-weight: 700;
+    padding: 0.1rem 0.45rem;
+    border-radius: 10px;
+    background: rgba(255,255,255,0.18);
+    color: inherit;
+}
+.cat-tab:not(.active) .cat-count {
+    background: rgba(255,255,255,0.07);
+    color: var(--text-faint);
+}
+body.light-theme .cat-tab:not(.active) .cat-count { background: rgba(0,0,0,0.06); }
+
+/* ── Mobile responsiveness ─────────────────────────────── */
+@media (max-width: 860px) {
+    .hero-wrap {
+        grid-template-columns: 1fr;
+        min-height: auto;
+    }
+    .hero-right { display: none; }          /* hide mosaic on mobile */
+    .hero-divider { display: none; }
+    .hero-left {
+        padding: 3.5rem 6% 3rem;
+        align-items: center;
+        text-align: center;
+    }
+    .hero-sub { max-width: 100%; }
+    .hero-search { max-width: 100%; }
+    .hero-stats { justify-content: center; gap: 1.5rem; }
+    .hero-h1 { font-size: clamp(2rem, 7vw, 2.8rem); }
+
+    /* Mobile hero background image instead of mosaic */
+    .hero-left {
+        background:
+            linear-gradient(to bottom, rgba(14,15,19,0.82) 0%, rgba(14,15,19,0.95) 100%),
+            url('https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=900&q=80')
+            center/cover no-repeat;
+    }
+    body.light-theme .hero-left {
+        background:
+            linear-gradient(to bottom, rgba(245,240,232,0.88) 0%, rgba(245,240,232,0.97) 100%),
+            url('https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=900&q=80')
+            center/cover no-repeat;
+    }
+}
+
+@media (max-width: 540px) {
+    .hero-left { padding: 2.5rem 5% 2.5rem; }
+    .hero-h1  { font-size: 2rem; }
+    .hero-sub { font-size: 0.9rem; }
+    .hero-stat-num { font-size: 1.5rem; }
+    .menu-grid { grid-template-columns: 1fr !important; }
+    .cat-tab   { padding: 0.45rem 0.9rem; font-size: 0.8rem; }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- ─── Navbar ──────────────────────────────────────────── -->
+<nav class="navbar glass-panel" id="main-navbar">
+    <a href="/" class="navbar-brand">
+        <i data-lucide="coffee"></i> Dine<span>Board</span>
+    </a>
+    <div class="nav-actions">
+        <button id="theme-toggle-btn" class="btn-icon" title="Toggle theme">
+            <i data-lucide="sun"></i>
+        </button>
+        <a href="/dashboard/" class="btn-primary">
+            <i data-lucide="layout-dashboard"></i>
+            <span class="nav-label">Admin</span>
+        </a>
+    </div>
+</nav>
+
+<!-- ─── Hero split ─────────────────────────────────────── -->
+<header class="hero-wrap">
+
+    <!-- Left: content -->
+    <div class="hero-left">
+        <div class="hero-tag">
+            <i data-lucide="sparkles" style="width:12px;height:12px;"></i>
+            Seasonal menu — refreshed daily
+        </div>
+
+        <h1 class="hero-h1">
+            Flavours That<br>Make Every Bite<br><em>Unforgettable</em>
+        </h1>
+
+        <p class="hero-sub">
+            Handcrafted cold brews, wood-fired pastas, smash burgers
+            and artisan desserts — all in one beautiful menu.
+        </p>
+
+        <!-- Search -->
+        <div class="hero-search" id="search-wrap">
+            <i data-lucide="search" style="width:17px;height:17px;color:var(--text-muted);flex-shrink:0;"></i>
+            <input id="menu-search-input" type="search"
+                   placeholder="Search beverages, burgers, pasta…"
+                   autocomplete="off">
+            <button id="search-clear-btn" class="btn-icon"
+                    style="display:none;width:28px;height:28px;flex-shrink:0;" title="Clear">
+                <i data-lucide="x" style="width:15px;height:15px;"></i>
+            </button>
+        </div>
+
+        <!-- Live stats -->
+        <div class="hero-stats">
+            <div class="hero-stat">
+                <span class="hero-stat-num" id="stat-total-items">—</span>
+                <span class="hero-stat-label">Dishes</span>
+            </div>
+            <div class="hero-stat">
+                <span class="hero-stat-num" id="stat-total-cats">—</span>
+                <span class="hero-stat-label">Categories</span>
+            </div>
+            <div class="hero-stat">
+                <span class="hero-stat-num" id="stat-total-offers">—</span>
+                <span class="hero-stat-label">Active Deals</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Diagonal divider (desktop only) -->
+    <div class="hero-divider"></div>
+
+    <!-- Right: food mosaic -->
+    <div class="hero-right">
+        <div class="food-mosaic">
+            <!-- Cell 1: tall left -->
+            <div class="mosaic-cell">
+                <img src="https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=600&q=85"
+                     alt="Smash Burger" loading="eager">
+                <div class="mosaic-label">Smash Burger</div>
+            </div>
+            <!-- Cell 2 -->
+            <div class="mosaic-cell">
+                <img src="https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?w=600&q=85"
+                     alt="Cold Brew" loading="eager">
+                <div class="mosaic-label">Cold Brew</div>
+            </div>
+            <!-- Cell 3 -->
+            <div class="mosaic-cell">
+                <img src="https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=600&q=85"
+                     alt="Fresh Salad" loading="lazy">
+                <div class="mosaic-label">Fresh Salad</div>
+            </div>
+            <!-- Cell 4: tall right -->
+            <div class="mosaic-cell">
+                <img src="https://images.unsplash.com/photo-1555949258-eb67b1ef0ceb?w=600&q=85"
+                     alt="Truffle Pasta" loading="lazy">
+                <div class="mosaic-label">Truffle Pasta</div>
+            </div>
+            <!-- Cell 5 -->
+            <div class="mosaic-cell">
+                <img src="https://images.unsplash.com/photo-1563729784474-d77dbb933a9e?w=600&q=85"
+                     alt="Desserts" loading="lazy">
+                <div class="mosaic-label">Desserts</div>
+            </div>
+            <!-- Cell 6 -->
+            <div class="mosaic-cell">
+                <img src="https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=600&q=85"
+                     alt="Specials" loading="lazy">
+                <div class="mosaic-label">Chef's Specials</div>
+            </div>
+        </div>
+
+        <!-- Floating badges -->
+        <div class="hero-badge hero-badge-1">
+            <i data-lucide="star" style="width:12px;height:12px;"></i> Chef's Pick
+        </div>
+        <div class="hero-badge hero-badge-2" style="background:var(--accent);">
+            <i data-lucide="tag" style="width:12px;height:12px;"></i> Daily Specials
+        </div>
+    </div>
+</header>
+
+<!-- ─── Offers carousel ───────────────────────────────── -->
+<section id="offers-section" style="display:none; padding: 2.5rem 0 0.5rem;">
+    <div style="padding: 0 5% 1rem;">
+        <div class="section-label">Today's Promotions</div>
+        <h2 class="section-title" style="font-size:1.55rem;">Special Offers</h2>
+    </div>
+    <div id="offers-carousel" class="offers-container"></div>
+</section>
+
+<!-- ─── Category nav (sticky + scrollable) ───────────── -->
+<nav class="categories-nav" id="categories-nav" aria-label="Menu categories">
+    <div class="categories-nav-inner">
+        <div class="categories-track" id="categories-track">
+            <!-- Populated by JS -->
+        </div>
+    </div>
+</nav>
+
+<!-- ─── Chef's Specials ───────────────────────────────── -->
+<section id="featured-section" class="menu-section" style="display:none; padding-bottom:0;">
+    <div class="section-head">
+        <div>
+            <div class="section-label">Hand-picked by the kitchen</div>
+            <h2 class="section-title">Chef's Specials</h2>
+            <span class="section-line"></span>
+        </div>
+    </div>
+    <div id="featured-grid" class="menu-grid"></div>
+</section>
+
+<!-- ─── Full menu ─────────────────────────────────────── -->
+<main class="menu-section">
+    <div class="section-head">
+        <div>
+            <div class="section-label" id="menu-section-label">Full Menu</div>
+            <h2 class="section-title" id="menu-list-title">Explore Our Menu</h2>
+            <span class="section-line"></span>
+        </div>
+        <span class="section-count" id="menu-item-count"></span>
+    </div>
+
+    <div id="menu-items-grid" class="menu-grid"></div>
+
+    <div id="menu-empty-state" class="empty-state" style="display:none;">
+        <i data-lucide="search-x"></i>
+        <h3>Nothing found</h3>
+        <p>Try a different search or browse another category.</p>
+    </div>
+</main>
+
+<!-- ─── Item detail modal ─────────────────────────────── -->
+<div id="details-modal" class="modal-overlay" role="dialog" aria-modal="true">
+    <div class="modal-box glass-panel">
+        <button class="modal-close" id="details-modal-close" aria-label="Close">
+            <i data-lucide="x" style="width:16px;height:16px;"></i>
+        </button>
+        <div class="modal-inner" id="details-modal-body"></div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+
+    /* ── State ─────────────────────────────────────────── */
+    let activeCategory = '';
+    let searchQuery    = '';
+    let debounceId;
+    let allItems       = [];
+    let allCategories  = [];
+
+    /* ── DOM refs ──────────────────────────────────────── */
+    const searchInput    = document.getElementById('menu-search-input');
+    const clearBtn       = document.getElementById('search-clear-btn');
+    const catTrack       = document.getElementById('categories-track');
+    const menuGrid       = document.getElementById('menu-items-grid');
+    const featuredGrid   = document.getElementById('featured-grid');
+    const featuredSect   = document.getElementById('featured-section');
+    const offersSect     = document.getElementById('offers-section');
+    const offersCarousel = document.getElementById('offers-carousel');
+    const emptyState     = document.getElementById('menu-empty-state');
+    const menuTitle      = document.getElementById('menu-list-title');
+    const menuLabel      = document.getElementById('menu-section-label');
+    const menuCount      = document.getElementById('menu-item-count');
+    const detailsModal   = document.getElementById('details-modal');
+    const detailsClose   = document.getElementById('details-modal-close');
+    const detailsBody    = document.getElementById('details-modal-body');
+    const navbar         = document.getElementById('main-navbar');
+
+    /* ── Category emoji map ────────────────────────────── */
+    const CAT_EMOJI = {
+        'beverages':            '☕',
+        'salads':               '🥗',
+        'sandwiches-burgers':   '🍔',
+        'pasta-italian':        '🍝',
+        'desserts':             '🍰',
+        'special-offers':       '✨',
+    };
+    const CAT_IMG = {
+        'beverages':            'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?w=700&q=80',
+        'salads':               'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=700&q=80',
+        'sandwiches-burgers':   'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=700&q=80',
+        'pasta-italian':        'https://images.unsplash.com/photo-1555949258-eb67b1ef0ceb?w=700&q=80',
+        'desserts':             'https://images.unsplash.com/photo-1563729784474-d77dbb933a9e?w=700&q=80',
+        'special-offers':       'https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=700&q=80',
+    };
+    const DEFAULT_IMG = 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=700&q=80';
+
+    function emojiFor(slug) { return CAT_EMOJI[slug] || '🍽️'; }
+    function imgFor(slug, itemImg) {
+        return itemImg || CAT_IMG[slug] || DEFAULT_IMG;
+    }
+
+    /* ── Init ──────────────────────────────────────────── */
+    initThemeToggle();
+
+    /* Navbar scroll effect */
+    window.addEventListener('scroll', () => {
+        navbar.classList.toggle('scrolled', window.scrollY > 60);
+    }, { passive: true });
+
+    loadAll();
+
+    /* ── Load everything in parallel ─────────────────── */
+    async function loadAll() {
+        const [cats, items, offers] = await Promise.allSettled([
+            fetchJSON('/api/categories/'),
+            fetchJSON('/api/menu/?available=true'),
+            fetchJSON('/api/offers/'),
+        ]);
+        allCategories = cats.status    === 'fulfilled' ? cats.value    : [];
+        allItems      = items.status   === 'fulfilled' ? items.value   : [];
+        const offerList = offers.status === 'fulfilled' ? offers.value : [];
+
+        // Animate stats
+        animateStat('stat-total-items',  allItems.length);
+        animateStat('stat-total-cats',   allCategories.length);
+        animateStat('stat-total-offers', offerList.length);
+
+        renderCategoryTabs(allCategories);
+        renderFeatured(allItems.filter(i => i.is_featured));
+        renderMenuItems(allItems);
+        renderOffers(offerList);
+    }
+
+    /* Count-up animation for hero stats */
+    function animateStat(id, target) {
+        const el = document.getElementById(id);
+        if (!el || target === 0) { if (el) el.textContent = target; return; }
+        let start = 0;
+        const step = Math.ceil(target / 24);
+        const timer = setInterval(() => {
+            start = Math.min(start + step, target);
+            el.textContent = start;
+            if (start >= target) clearInterval(timer);
+        }, 40);
+    }
+
+    /* Fetch helper */
+    async function fetchJSON(url) {
+        const r = await fetch(url);
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        return r.json();
+    }
+
+    /* ── Category tabs ───────────────────────────────── */
+    function renderCategoryTabs(categories) {
+        catTrack.innerHTML = '';
+        const allTab = buildTab('', 'All', '🍽️', allItems.length);
+        catTrack.appendChild(allTab);
+        categories.forEach(cat => {
+            const count = allItems.filter(i => i.category.slug === cat.slug).length;
+            catTrack.appendChild(buildTab(cat.slug, cat.name, emojiFor(cat.slug), count));
+        });
+    }
+
+    function buildTab(slug, name, emoji, count) {
+        const btn = document.createElement('button');
+        btn.className = 'cat-tab' + (slug === activeCategory ? ' active' : '');
+        btn.dataset.slug = slug;
+        btn.setAttribute('aria-pressed', slug === activeCategory);
+        btn.innerHTML =
+            `<span class="cat-emoji">${emoji}</span>${name}` +
+            `<span class="cat-count">${count}</span>`;
+        btn.addEventListener('click', () => selectCat(slug, name, btn));
+        return btn;
+    }
+
+    function selectCat(slug, name, clickedBtn) {
+        activeCategory = slug;
+        document.querySelectorAll('.cat-tab').forEach(b => {
+            b.classList.remove('active');
+            b.setAttribute('aria-pressed', 'false');
+        });
+        clickedBtn.classList.add('active');
+        clickedBtn.setAttribute('aria-pressed', 'true');
+
+        // Scroll active tab into view (centre)
+        clickedBtn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+
+        if (slug) {
+            menuLabel.textContent = emojiFor(slug) + '  ' + name;
+            menuTitle.textContent = name;
+            featuredSect.style.display = 'none';
+        } else {
+            menuLabel.textContent = 'Full Menu';
+            menuTitle.textContent = 'Explore Our Menu';
+            renderFeatured(allItems.filter(i => i.is_featured));
+        }
+        filterAndRender();
+    }
+
+    /* ── Featured ─────────────────────────────────────── */
+    function renderFeatured(items) {
+        if (!items.length) { featuredSect.style.display = 'none'; return; }
+        featuredSect.style.display = 'block';
+        featuredGrid.innerHTML = items.map(i => cardHTML(i, true)).join('');
+        attachCardListeners(featuredGrid);
+        initIcons();
+    }
+
+    /* ── Filter & render menu ─────────────────────────── */
+    function filterAndRender() {
+        let list = allItems;
+        if (activeCategory) list = list.filter(i => i.category.slug === activeCategory);
+        if (searchQuery) {
+            const q = searchQuery.toLowerCase();
+            list = list.filter(i =>
+                i.name.toLowerCase().includes(q) ||
+                (i.description || '').toLowerCase().includes(q)
+            );
+        }
+        renderMenuItems(list);
+    }
+
+    function renderMenuItems(items) {
+        if (!items.length) {
+            menuGrid.innerHTML = '';
+            emptyState.style.display = 'block';
+            menuCount.textContent = '';
+            return;
+        }
+        emptyState.style.display = 'none';
+        menuCount.textContent = `${items.length} item${items.length !== 1 ? 's' : ''}`;
+        menuGrid.innerHTML = items.map(i => cardHTML(i)).join('');
+        attachCardListeners(menuGrid);
+        initIcons();
+    }
+
+    /* ── Card HTML ────────────────────────────────────── */
+    function cardHTML(item, isFeatured = false) {
+        const img = imgFor(item.category.slug, item.image);
+        const badges = [
+            item.is_featured && !isFeatured
+                ? `<span class="card-badge badge-featured">⭐ Special</span>` : '',
+            !item.is_available
+                ? `<span class="card-badge badge-soldout">Sold Out</span>` : '',
+        ].join('');
+        return `
+        <article class="food-card" data-id="${item.id}"
+                 role="button" tabindex="0" aria-label="${item.name}">
+            <div class="card-img-wrap">
+                <img src="${img}" class="card-img" alt="${item.name}" loading="lazy">
+                <div class="card-badges">${badges}</div>
+            </div>
+            <div class="card-body">
+                <div class="card-cat">${emojiFor(item.category.slug)} ${item.category.name}</div>
+                <h3 class="card-title">${item.name}</h3>
+                <p  class="card-desc">${item.description || 'No description available.'}</p>
+                <div class="card-footer">
+                    <div class="card-price"><span>$</span>${parseFloat(item.price).toFixed(2)}</div>
+                    <button class="btn-card-detail" data-id="${item.id}">View</button>
+                </div>
+            </div>
+        </article>`;
+    }
+
+    function attachCardListeners(container) {
+        container.querySelectorAll('.food-card').forEach(card => {
+            const open = () => showDetail(card.dataset.id);
+            card.addEventListener('click', open);
+            card.addEventListener('keydown', e => { if (e.key === 'Enter') open(); });
+        });
+    }
+
+    /* ── Detail modal ───────────────────────────────── */
+    async function showDetail(id) {
+        detailsBody.innerHTML = `
+            <div class="skeleton" style="height:230px;border-radius:var(--radius-md);margin-bottom:1.25rem;"></div>
+            <div class="skeleton" style="height:20px;width:45%;margin-bottom:.7rem;border-radius:6px;"></div>
+            <div class="skeleton" style="height:14px;width:80%;margin-bottom:.45rem;border-radius:6px;"></div>
+            <div class="skeleton" style="height:14px;width:60%;margin-bottom:1.5rem;border-radius:6px;"></div>`;
+        detailsModal.classList.add('active');
+        document.body.style.overflow = 'hidden';
+
+        try {
+            const item = await fetchJSON(`/api/menu/${id}/`);
+            const img = imgFor(item.category.slug, item.image);
+            const avail = item.is_available
+                ? `<span class="modal-avail-yes">✓ Available</span>`
+                : `<span class="modal-avail-no">✗ Sold Out</span>`;
+            const featured = item.is_featured
+                ? `<span>·</span><span style="color:var(--accent);font-weight:600;">⭐ Chef's Special</span>` : '';
+
+            detailsBody.innerHTML = `
+                <img src="${img}" class="modal-img" alt="${item.name}">
+                <div class="modal-cat">${emojiFor(item.category.slug)} ${item.category.name}</div>
+                <h2 class="modal-title">${item.name}</h2>
+                <div class="modal-meta">${avail}${featured}</div>
+                <div class="modal-price">$${parseFloat(item.price).toFixed(2)}</div>
+                <p class="modal-desc">${item.description || 'No description available.'}</p>
+                <button class="btn-primary" style="width:100%;justify-content:center;"
+                    onclick="document.getElementById('details-modal').classList.remove('active');
+                             document.body.style.overflow='';">
+                    Close
+                </button>`;
+            initIcons();
+        } catch {
+            detailsBody.innerHTML = `<p style="color:var(--error);padding:2rem;text-align:center;">
+                Failed to load item details.</p>`;
+        }
+    }
+
+    detailsClose.addEventListener('click', closeModal);
+    detailsModal.addEventListener('click', e => { if (e.target === detailsModal) closeModal(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+    function closeModal() {
+        detailsModal.classList.remove('active');
+        document.body.style.overflow = '';
+    }
+
+    /* ── Offers ──────────────────────────────────────── */
+    const OFFER_CLASSES = ['offer-card-1','offer-card-2','offer-card-3'];
+    function renderOffers(offers) {
+        if (!offers.length) { offersSect.style.display = 'none'; return; }
+        offersSect.style.display = 'block';
+        offersCarousel.innerHTML = offers.map((o, i) => {
+            const cls  = OFFER_CLASSES[i % 3];
+            const date = new Date(o.expiry_date + 'T00:00:00')
+                .toLocaleDateString(undefined, { month:'short', day:'numeric', year:'numeric' });
+            return `
+            <div class="offer-card ${cls}">
+                <div>
+                    <div class="offer-tag">${o.discount_percentage}% OFF</div>
+                    <div class="offer-title">${o.title}</div>
+                    <div class="offer-desc">${o.description || ''}</div>
+                </div>
+                <div class="offer-expiry">Expires ${date}</div>
+            </div>`;
+        }).join('');
+    }
+
+    /* ── Search ──────────────────────────────────────── */
+    searchInput.addEventListener('input', e => {
+        searchQuery = e.target.value.trim();
+        clearBtn.style.display = searchQuery ? 'flex' : 'none';
+        clearTimeout(debounceId);
+        debounceId = setTimeout(filterAndRender, 320);
+    });
+    clearBtn.addEventListener('click', () => {
+        searchInput.value = '';
+        searchQuery = '';
+        clearBtn.style.display = 'none';
+        filterAndRender();
+        searchInput.focus();
+    });
+});
+</script>
+{% endblock %}

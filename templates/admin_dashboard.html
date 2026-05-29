@@ -1,0 +1,967 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}DineBoard - Restaurant Management Dashboard{% endblock %}
+
+{% block content %}
+<!-- Login Screen Container (shown when not logged in) -->
+<div id="login-overlay" class="modal-overlay active" style="background: var(--bg-base);">
+    <div class="modal-box glass-panel auth-panel">
+        <h2 style="text-align: center; margin-bottom: 0.5rem; font-weight: 800; color: var(--primary);">
+            <i data-lucide="shield-check" style="display:inline; width:28px; height:28px; vertical-align:middle; margin-right:4px;"></i> DineBoard Admin
+        </h2>
+        <p style="text-align: center; color: var(--text-muted); margin-bottom: 2rem;">Secure Restaurant Management Portal</p>
+        
+        <form id="login-form">
+            <div class="form-group">
+                <label class="form-label">Username</label>
+                <input type="text" id="login-username" class="form-control" placeholder="Enter admin username" required autocomplete="username">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Password</label>
+                <input type="password" id="login-password" class="form-control" placeholder="••••••••" required autocomplete="current-password">
+            </div>
+            <button type="submit" class="btn-primary" style="width: 100%; margin-top: 1rem; display: flex; justify-content: center; gap: 0.5rem;">
+                <i data-lucide="log-in"></i> Sign In
+            </button>
+        </form>
+    </div>
+</div>
+
+<!-- Main Dashboard App Layout (hidden until authorized) -->
+<div id="dashboard-app" class="admin-container" style="display: none;">
+    <!-- Sidebar -->
+    <aside class="admin-sidebar">
+        <div class="admin-logo">
+            <i data-lucide="utensils-crosslines"></i> Dine<span>Board</span>
+        </div>
+        
+        <nav class="admin-menu">
+            <div class="admin-menu-item active" data-tab="overview">
+                <i data-lucide="layout-dashboard"></i> Overview
+            </div>
+            <div class="admin-menu-item" data-tab="categories">
+                <i data-lucide="tag"></i> Categories
+            </div>
+            <div class="admin-menu-item" data-tab="menu">
+                <i data-lucide="menu"></i> Menu Items
+            </div>
+            <div class="admin-menu-item" data-tab="offers">
+                <i data-lucide="sparkles"></i> Offers & Promos
+            </div>
+        </nav>
+
+        <div style="margin-top: auto; display:flex; flex-direction:column; gap:0.75rem;">
+            <a href="/" class="btn-secondary" style="display: flex; align-items: center; justify-content: center; gap: 0.5rem; text-align: center;">
+                <i data-lucide="eye"></i> View Menu
+            </a>
+            <button id="logout-btn" class="admin-menu-item" style="color: var(--error); border: 1.5px solid var(--border-glass);">
+                <i data-lucide="log-out"></i> Logout
+            </button>
+        </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="admin-main">
+        <header class="admin-header">
+            <div>
+                <h1 id="dashboard-greeting" style="font-size: 1.75rem; font-weight:800;">Welcome, Admin</h1>
+                <p style="color: var(--text-muted); font-size: 0.9rem;">Manage menu categories, items, and promotions</p>
+            </div>
+            <button id="theme-toggle-btn" class="btn-nav-action" title="Toggle Theme" style="border:1px solid var(--border-glass)">
+                <i data-lucide="sun"></i>
+            </button>
+        </header>
+
+        <!-- Dynamic Content Tabs -->
+        <!-- Tab 1: Overview -->
+        <section id="tab-overview" class="tab-panel">
+            <div class="admin-stats-grid">
+                <div class="stat-card glass-panel">
+                    <div class="stat-icon"><i data-lucide="tag"></i></div>
+                    <div class="stat-info">
+                        <span class="stat-value" id="stat-categories">0</span>
+                        <span class="stat-label">Categories</span>
+                    </div>
+                </div>
+                <div class="stat-card glass-panel">
+                    <div class="stat-icon"><i data-lucide="menu"></i></div>
+                    <div class="stat-info">
+                        <span class="stat-value" id="stat-menu-items">0</span>
+                        <span class="stat-label">Food Items</span>
+                    </div>
+                </div>
+                <div class="stat-card glass-panel">
+                    <div class="stat-icon"><i data-lucide="sparkles"></i></div>
+                    <div class="stat-info">
+                        <span class="stat-value" id="stat-offers">0</span>
+                        <span class="stat-label">Active Offers</span>
+                    </div>
+                </div>
+                <div class="stat-card glass-panel">
+                    <div class="stat-icon"><i data-lucide="award"></i></div>
+                    <div class="stat-info">
+                        <span class="stat-value" id="stat-featured">0</span>
+                        <span class="stat-label">Chef's Specials</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="glass-panel" style="padding: 2rem;">
+                <h2 style="margin-bottom: 1rem;">Quick Controls</h2>
+                <p style="color: var(--text-muted); margin-bottom: 1.5rem;">Quickly jump to menu creation tools.</p>
+                <div style="display: flex; gap: 1rem; flex-wrap: wrap;">
+                    <button class="btn-primary" onclick="openAddCategoryModal()">
+                        <i data-lucide="plus-circle" style="vertical-align: middle; margin-right:4px;"></i> Add Category
+                    </button>
+                    <button class="btn-primary" onclick="openAddMenuItemModal()">
+                        <i data-lucide="plus-circle" style="vertical-align: middle; margin-right:4px;"></i> Add Menu Item
+                    </button>
+                    <button class="btn-primary" onclick="openAddOfferModal()">
+                        <i data-lucide="plus-circle" style="vertical-align: middle; margin-right:4px;"></i> Add Offer Banner
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Tab 2: Categories Management -->
+        <section id="tab-categories" class="tab-panel" style="display: none;">
+            <div class="section-header">
+                <h2 class="section-title">Manage Categories</h2>
+                <button class="btn-primary" onclick="openAddCategoryModal()">
+                    <i data-lucide="plus"></i> Add New Category
+                </button>
+            </div>
+            
+            <div class="admin-section-content">
+                <div class="table-responsive">
+                    <table class="admin-table">
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>Slug</th>
+                                <th>Description</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="categories-table-body">
+                            <!-- Populated dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- Tab 3: Menu Items Management -->
+        <section id="tab-menu" class="tab-panel" style="display: none;">
+            <div class="section-header">
+                <h2 class="section-title">Manage Menu Items</h2>
+                <button class="btn-primary" onclick="openAddMenuItemModal()">
+                    <i data-lucide="plus"></i> Add New Item
+                </button>
+            </div>
+            
+            <div class="admin-section-content">
+                <div class="table-responsive">
+                    <table class="admin-table">
+                        <thead>
+                            <tr>
+                                <th>Image</th>
+                                <th>Name</th>
+                                <th>Category</th>
+                                <th>Price</th>
+                                <th>Featured</th>
+                                <th>Available</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="menu-table-body">
+                            <!-- Populated dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- Tab 4: Offers Management -->
+        <section id="tab-offers" class="tab-panel" style="display: none;">
+            <div class="section-header">
+                <h2 class="section-title">Manage Offers</h2>
+                <button class="btn-primary" onclick="openAddOfferModal()">
+                    <i data-lucide="plus"></i> Add New Offer
+                </button>
+            </div>
+            
+            <div class="admin-section-content">
+                <div class="table-responsive">
+                    <table class="admin-table">
+                        <thead>
+                            <tr>
+                                <th>Banner</th>
+                                <th>Title</th>
+                                <th>Discount</th>
+                                <th>Expiry Date</th>
+                                <th>Active</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="offers-table-body">
+                            <!-- Populated dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </main>
+</div>
+
+<!-- Category Modal -->
+<div id="category-modal" class="modal-overlay">
+    <div class="modal-box glass-panel">
+        <span class="modal-close" onclick="closeModal('category')"><i data-lucide="x"></i></span>
+        <h3 id="category-modal-title" style="margin-bottom: 1.5rem;">Add Category</h3>
+        
+        <form id="category-form">
+            <input type="hidden" id="category-form-slug">
+            <div class="form-group">
+                <label class="form-label">Category Name</label>
+                <input type="text" id="category-form-name" class="form-control" required placeholder="e.g. Appetizers, Drinks">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Description</label>
+                <textarea id="category-form-desc" class="form-control" placeholder="Brief details about category items..."></textarea>
+            </div>
+            <button type="submit" class="btn-primary" style="width: 100%; margin-top: 1rem;">
+                Save Category
+            </button>
+        </form>
+    </div>
+</div>
+
+<!-- Menu Item Modal -->
+<div id="menu-modal" class="modal-overlay">
+    <div class="modal-box glass-panel">
+        <span class="modal-close" onclick="closeModal('menu')"><i data-lucide="x"></i></span>
+        <h3 id="menu-modal-title" style="margin-bottom: 1.5rem;">Add Menu Item</h3>
+        
+        <form id="menu-form" enctype="multipart/form-data">
+            <input type="hidden" id="menu-form-id">
+            <div class="form-group">
+                <label class="form-label">Food Name</label>
+                <input type="text" id="menu-form-name" class="form-control" required placeholder="e.g. Margherita Pizza">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Category</label>
+                <select id="menu-form-category" class="form-control" required>
+                    <!-- Populated dynamically -->
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Price ($)</label>
+                <input type="number" id="menu-form-price" step="0.01" min="0" class="form-control" required placeholder="9.99">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Description</label>
+                <textarea id="menu-form-desc" class="form-control" placeholder="Ingredients, portion size, allergen info..."></textarea>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Food Image</label>
+                <input type="file" id="menu-form-img" class="form-control" accept="image/*">
+                <div class="image-preview-box" id="menu-img-preview-container">
+                    <div class="image-preview-placeholder"><i data-lucide="image"></i> No Image Selected</div>
+                </div>
+            </div>
+            <div class="form-group form-check" style="margin-top:1rem;">
+                <input type="checkbox" id="menu-form-available" class="form-check-input" checked>
+                <label class="form-label" style="margin-bottom:0; cursor:pointer;" for="menu-form-available">Available (In Stock)</label>
+            </div>
+            <div class="form-group form-check">
+                <input type="checkbox" id="menu-form-featured" class="form-check-input">
+                <label class="form-label" style="margin-bottom:0; cursor:pointer;" for="menu-form-featured">Chef's Special (Featured)</label>
+            </div>
+            
+            <button type="submit" class="btn-primary" style="width: 100%; margin-top: 1rem;">
+                Save Menu Item
+            </button>
+        </form>
+    </div>
+</div>
+
+<!-- Offer Modal -->
+<div id="offer-modal" class="modal-overlay">
+    <div class="modal-box glass-panel">
+        <span class="modal-close" onclick="closeModal('offer')"><i data-lucide="x"></i></span>
+        <h3 id="offer-modal-title" style="margin-bottom: 1.5rem;">Add Offer Banner</h3>
+        
+        <form id="offer-form" enctype="multipart/form-data">
+            <input type="hidden" id="offer-form-id">
+            <div class="form-group">
+                <label class="form-label">Offer Title</label>
+                <input type="text" id="offer-form-title" class="form-control" required placeholder="e.g. Weekend Sushi Discount">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Discount Percentage (%)</label>
+                <input type="number" id="offer-form-discount" min="1" max="100" class="form-control" required placeholder="20">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Expiry Date</label>
+                <input type="date" id="offer-form-expiry" class="form-control" required>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Description</label>
+                <textarea id="offer-form-desc" class="form-control" placeholder="Promo code, minimum purchase..."></textarea>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Promo Banner Image</label>
+                <input type="file" id="offer-form-img" class="form-control" accept="image/*">
+                <div class="image-preview-box" id="offer-img-preview-container">
+                    <div class="image-preview-placeholder"><i data-lucide="image"></i> No Image Selected</div>
+                </div>
+            </div>
+            <div class="form-group form-check" style="margin-top:1rem;">
+                <input type="checkbox" id="offer-form-active" class="form-check-input" checked>
+                <label class="form-label" style="margin-bottom:0; cursor:pointer;" for="offer-form-active">Active Promotion</label>
+            </div>
+            
+            <button type="submit" class="btn-primary" style="width: 100%; margin-top: 1rem;">
+                Save Offer
+            </button>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        // App elements
+        const loginOverlay = document.getElementById('login-overlay');
+        const dashboardApp = document.getElementById('dashboard-app');
+        const loginForm = document.getElementById('login-form');
+        const logoutBtn = document.getElementById('logout-btn');
+        const greeting = document.getElementById('dashboard-greeting');
+
+        // Forms & Modals
+        const categoryForm = document.getElementById('category-form');
+        const menuForm = document.getElementById('menu-form');
+        const offerForm = document.getElementById('offer-form');
+
+        // File Inputs for previewing
+        setupImagePreview('menu-form-img', 'menu-img-preview-container');
+        setupImagePreview('offer-form-img', 'offer-img-preview-container');
+
+        // Navigation Menu
+        const menuItems = document.querySelectorAll('.admin-menu-item');
+        menuItems.forEach(item => {
+            if (item.id === 'logout-btn') return;
+            item.addEventListener('click', () => {
+                menuItems.forEach(i => i.classList.remove('active'));
+                item.classList.add('active');
+                
+                // Toggle tab panel visibility
+                const targetTab = item.dataset.tab;
+                document.querySelectorAll('.tab-panel').forEach(panel => {
+                    panel.style.display = 'none';
+                });
+                document.getElementById(`tab-${targetTab}`).style.display = 'block';
+                
+                // Fetch fresh lists
+                if (targetTab === 'categories') loadCategoriesTable();
+                if (targetTab === 'menu') loadMenuTable();
+                if (targetTab === 'offers') loadOffersTable();
+                if (targetTab === 'overview') updateStats();
+            });
+        });
+
+        // Initialize Theme Toggle
+        initThemeToggle();
+
+        // Check if already authenticated on load
+        checkAuthentication();
+
+        // 1. Core API Request Interceptor (Handles CSRF and 401 Cookie-Refresh automatically)
+        async function apiRequest(url, options = {}) {
+            // Setup base options
+            options.credentials = 'same-origin';
+            
+            // Setup CSRF header
+            options.headers = options.headers || {};
+            const csrftoken = getCookie('csrftoken');
+            if (csrftoken) {
+                options.headers['X-CSRFToken'] = csrftoken;
+            }
+
+            let response = await fetch(url, options);
+
+            // If unauthorized (token expired), try refreshing token automatically
+            if (response.status === 401 && !url.includes('/api/auth/login/') && !url.includes('/api/auth/refresh/')) {
+                const refreshSuccess = await attemptTokenRefresh();
+                if (refreshSuccess) {
+                    // Retry original request
+                    response = await fetch(url, options);
+                } else {
+                    // Refresh failed, kick user back to login overlay
+                    handleLogoutState();
+                }
+            }
+            return response;
+        }
+
+        // Token Refresh Handler
+        async function attemptTokenRefresh() {
+            try {
+                const csrftoken = getCookie('csrftoken');
+                const headers = { 'Content-Type': 'application/json' };
+                if (csrftoken) headers['X-CSRFToken'] = csrftoken;
+
+                const response = await fetch('/api/auth/refresh/', {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: headers
+                });
+                return response.ok;
+            } catch (err) {
+                console.error('Refresh token error:', err);
+                return false;
+            }
+        }
+
+        // 2. Authentication handlers
+        async function checkAuthentication() {
+            try {
+                const response = await apiRequest('/api/auth/me/');
+                if (response.ok) {
+                    const user = await response.json();
+                    if (user.role === 'admin') {
+                        handleLoginSuccess(user);
+                    } else {
+                        showToast('Access denied. Administrator privileges required.', 'error');
+                        await apiRequest('/api/auth/logout/', { method: 'POST' });
+                        handleLogoutState();
+                    }
+                } else {
+                    handleLogoutState();
+                }
+            } catch (err) {
+                handleLogoutState();
+            }
+        }
+
+        loginForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const username = document.getElementById('login-username').value;
+            const password = document.getElementById('login-password').value;
+
+            try {
+                const response = await fetch('/api/auth/login/', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password })
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    if (data.user.role === 'admin') {
+                        showToast('Authenticated successfully');
+                        handleLoginSuccess(data.user);
+                    } else {
+                        showToast('Access denied. Admins only.', 'error');
+                        // Log out to clear any cookies
+                        await fetch('/api/auth/logout/', { method: 'POST' });
+                    }
+                } else {
+                    const errData = await response.json();
+                    showToast(errData.detail || 'Invalid username or password', 'error');
+                }
+            } catch (err) {
+                showToast('Authentication connection error', 'error');
+            }
+        });
+
+        logoutBtn.addEventListener('click', async () => {
+            await apiRequest('/api/auth/logout/', { method: 'POST' });
+            showToast('Logged out successfully');
+            handleLogoutState();
+        });
+
+        function handleLoginSuccess(user) {
+            greeting.innerHTML = `Welcome, <span style="color:var(--primary);">${user.username}</span>`;
+            loginOverlay.classList.remove('active');
+            dashboardApp.style.display = 'flex';
+            updateStats();
+        }
+
+        function handleLogoutState() {
+            loginOverlay.classList.add('active');
+            dashboardApp.style.display = 'none';
+        }
+
+        // Helper: File Upload local image preview
+        function setupImagePreview(inputId, containerId) {
+            const input = document.getElementById(inputId);
+            const container = document.getElementById(containerId);
+            
+            input.addEventListener('change', () => {
+                const file = input.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        container.innerHTML = `<img src="${e.target.result}" alt="Preview">`;
+                    };
+                    reader.readAsDataURL(file);
+                } else {
+                    container.innerHTML = `<div class="image-preview-placeholder"><i data-lucide="image"></i> No Image Selected</div>`;
+                    initIcons();
+                }
+            });
+        }
+
+        // 3. Stats & Overview Tab Loader
+        async function updateStats() {
+            try {
+                const [catRes, menuRes, offerRes] = await Promise.all([
+                    apiRequest('/api/categories/'),
+                    apiRequest('/api/menu/'),
+                    apiRequest('/api/offers/')
+                ]);
+
+                if (catRes.ok && menuRes.ok && offerRes.ok) {
+                    const cats = await catRes.json();
+                    const menu = await menuRes.json();
+                    const offers = await offerRes.json();
+
+                    document.getElementById('stat-categories').textContent = cats.length;
+                    document.getElementById('stat-menu-items').textContent = menu.length;
+                    document.getElementById('stat-offers').textContent = offers.length;
+                    
+                    const featuredCount = menu.filter(item => item.is_featured).length;
+                    document.getElementById('stat-featured').textContent = featuredCount;
+                }
+            } catch (err) {
+                console.error('Stats loading error:', err);
+            }
+        }
+
+        // 4. CATEGORIES CRUD
+        async function loadCategoriesTable() {
+            const tbody = document.getElementById('categories-table-body');
+            tbody.innerHTML = `<tr><td colspan="4" style="text-align:center;">Loading categories...</td></tr>`;
+
+            try {
+                const response = await apiRequest('/api/categories/');
+                if (response.ok) {
+                    const categories = await response.json();
+                    if (categories.length === 0) {
+                        tbody.innerHTML = `<tr><td colspan="4" style="text-align:center; color:var(--text-muted)">No categories found. Click Add to create one.</td></tr>`;
+                    } else {
+                        tbody.innerHTML = categories.map(cat => `
+                            <tr>
+                                <td style="font-weight:600">${cat.name}</td>
+                                <td style="color:var(--text-muted)">${cat.slug}</td>
+                                <td>${cat.description || '—'}</td>
+                                <td>
+                                    <div class="table-actions">
+                                        <button class="btn-action btn-action-edit" title="Edit" onclick="openEditCategoryModal('${cat.slug}')">
+                                            <i data-lucide="edit"></i>
+                                        </button>
+                                        <button class="btn-action btn-action-delete" title="Delete" onclick="deleteCategory('${cat.slug}')">
+                                            <i data-lucide="trash-2"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        `).join('');
+                        initIcons();
+                    }
+                }
+            } catch (err) {
+                tbody.innerHTML = `<tr><td colspan="4" style="text-align:center; color:var(--error)">Error loading categories.</td></tr>`;
+            }
+        }
+
+        window.openAddCategoryModal = function() {
+            categoryForm.reset();
+            document.getElementById('category-form-slug').value = '';
+            document.getElementById('category-modal-title').textContent = 'Add Category';
+            openModal('category');
+        };
+
+        window.openEditCategoryModal = async function(slug) {
+            try {
+                const response = await apiRequest(`/api/categories/${slug}/`);
+                if (response.ok) {
+                    const cat = await response.json();
+                    document.getElementById('category-form-slug').value = cat.slug;
+                    document.getElementById('category-form-name').value = cat.name;
+                    document.getElementById('category-form-desc').value = cat.description || '';
+                    document.getElementById('category-modal-title').textContent = 'Edit Category';
+                    openModal('category');
+                }
+            } catch (err) {
+                showToast('Failed to load category details', 'error');
+            }
+        };
+
+        categoryForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const slug = document.getElementById('category-form-slug').value;
+            const name = document.getElementById('category-form-name').value;
+            const description = document.getElementById('category-form-desc').value;
+
+            const url = slug ? `/api/categories/${slug}/` : '/api/categories/';
+            const method = slug ? 'PUT' : 'POST';
+
+            try {
+                const response = await apiRequest(url, {
+                    method: method,
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name, description })
+                });
+
+                if (response.ok) {
+                    showToast(slug ? 'Category updated' : 'Category created');
+                    closeModal('category');
+                    loadCategoriesTable();
+                } else {
+                    const errors = await response.json();
+                    showToast(errors.name ? errors.name[0] : 'Failed to save category', 'error');
+                }
+            } catch (err) {
+                showToast('Category submit error', 'error');
+            }
+        });
+
+        window.deleteCategory = async function(slug) {
+            if (!confirm('Are you sure you want to delete this category? All menu items under this category will also be deleted.')) return;
+            try {
+                const response = await apiRequest(`/api/categories/${slug}/`, { method: 'DELETE' });
+                if (response.ok) {
+                    showToast('Category deleted');
+                    loadCategoriesTable();
+                } else {
+                    showToast('Failed to delete category', 'error');
+                }
+            } catch (err) {
+                showToast('Error deleting category', 'error');
+            }
+        };
+
+        // 5. MENU ITEMS CRUD
+        async function loadMenuTable() {
+            const tbody = document.getElementById('menu-table-body');
+            tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;">Loading menu items...</td></tr>`;
+
+            try {
+                const response = await apiRequest('/api/menu/');
+                if (response.ok) {
+                    const items = await response.json();
+                    if (items.length === 0) {
+                        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:var(--text-muted)">No items found. Click Add to create one.</td></tr>`;
+                    } else {
+                        tbody.innerHTML = items.map(item => {
+                            const imgSrc = item.image || 'https://placehold.co/100x100?text=' + encodeURIComponent(item.name);
+                            return `
+                                <tr>
+                                    <td><img src="${imgSrc}" alt="${item.name}"></td>
+                                    <td style="font-weight:600">${item.name}</td>
+                                    <td><span class="card-category">${item.category.name}</span></td>
+                                    <td style="font-weight:700">$${parseFloat(item.price).toFixed(2)}</td>
+                                    <td>
+                                        <span class="badge-status ${item.is_featured ? 'active' : 'inactive'}">
+                                            ${item.is_featured ? 'Yes' : 'No'}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <span class="badge-status ${item.is_available ? 'active' : 'inactive'}">
+                                            ${item.is_available ? 'In Stock' : 'Sold Out'}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <div class="table-actions">
+                                            <button class="btn-action btn-action-edit" title="Edit" onclick="openEditMenuItemModal(${item.id})">
+                                                <i data-lucide="edit"></i>
+                                            </button>
+                                            <button class="btn-action btn-action-delete" title="Delete" onclick="deleteMenuItem(${item.id})">
+                                                <i data-lucide="trash-2"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            `;
+                        }).join('');
+                        initIcons();
+                    }
+                }
+            } catch (err) {
+                tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:var(--error)">Error loading menu.</td></tr>`;
+            }
+        }
+
+        // Fill Categories Dropdown
+        async function populateCategoryDropdown(selectedVal = '') {
+            const select = document.getElementById('menu-form-category');
+            select.innerHTML = '<option value="">Loading...</option>';
+            try {
+                const response = await apiRequest('/api/categories/');
+                if (response.ok) {
+                    const cats = await response.json();
+                    select.innerHTML = '<option value="">Select Category</option>' + cats.map(c => `
+                        <option value="${c.id}" ${c.id == selectedVal ? 'selected' : ''}>${c.name}</option>
+                    `).join('');
+                }
+            } catch (err) {
+                select.innerHTML = '<option value="">Error loading</option>';
+            }
+        }
+
+        window.openAddMenuItemModal = async function() {
+            menuForm.reset();
+            document.getElementById('menu-form-id').value = '';
+            document.getElementById('menu-img-preview-container').innerHTML = `<div class="image-preview-placeholder"><i data-lucide="image"></i> No Image Selected</div>`;
+            await populateCategoryDropdown();
+            document.getElementById('menu-modal-title').textContent = 'Add Menu Item';
+            openModal('menu');
+            initIcons();
+        };
+
+        window.openEditMenuItemModal = async function(id) {
+            try {
+                const response = await apiRequest(`/api/menu/${id}/`);
+                if (response.ok) {
+                    const item = await response.json();
+                    document.getElementById('menu-form-id').value = item.id;
+                    document.getElementById('menu-form-name').value = item.name;
+                    document.getElementById('menu-form-price').value = item.price;
+                    document.getElementById('menu-form-desc').value = item.description || '';
+                    document.getElementById('menu-form-available').checked = item.is_available;
+                    document.getElementById('menu-form-featured').checked = item.is_featured;
+                    
+                    const previewContainer = document.getElementById('menu-img-preview-container');
+                    if (item.image) {
+                        previewContainer.innerHTML = `<img src="${item.image}" alt="Preview">`;
+                    } else {
+                        previewContainer.innerHTML = `<div class="image-preview-placeholder"><i data-lucide="image"></i> No Image Selected</div>`;
+                    }
+                    
+                    await populateCategoryDropdown(item.category.id);
+                    document.getElementById('menu-modal-title').textContent = 'Edit Menu Item';
+                    openModal('menu');
+                    initIcons();
+                }
+            } catch (err) {
+                showToast('Failed to load item details', 'error');
+            }
+        };
+
+        menuForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const id = document.getElementById('menu-form-id').value;
+            
+            const formData = new FormData();
+            formData.append('name', document.getElementById('menu-form-name').value);
+            formData.append('category_id', document.getElementById('menu-form-category').value);
+            formData.append('price', document.getElementById('menu-form-price').value);
+            formData.append('description', document.getElementById('menu-form-desc').value);
+            formData.append('is_available', document.getElementById('menu-form-available').checked);
+            formData.append('is_featured', document.getElementById('menu-form-featured').checked);
+            
+            const imgInput = document.getElementById('menu-form-img');
+            if (imgInput.files[0]) {
+                formData.append('image', imgInput.files[0]);
+            }
+
+            const url = id ? `/api/menu/${id}/` : '/api/menu/';
+            const method = id ? 'PUT' : 'POST';
+
+            try {
+                const response = await apiRequest(url, {
+                    method: method,
+                    // DO NOT set Content-Type header when uploading files;
+                    // the browser will set it with the proper boundaries.
+                    body: formData
+                });
+
+                if (response.ok) {
+                    showToast(id ? 'Menu item updated' : 'Menu item created');
+                    closeModal('menu');
+                    loadMenuTable();
+                } else {
+                    const err = await response.json();
+                    showToast(err.name ? err.name[0] : 'Failed to save menu item', 'error');
+                }
+            } catch (err) {
+                showToast('Menu item submit error', 'error');
+            }
+        });
+
+        window.deleteMenuItem = async function(id) {
+            if (!confirm('Are you sure you want to delete this menu item?')) return;
+            try {
+                const response = await apiRequest(`/api/menu/${id}/`, { method: 'DELETE' });
+                if (response.ok) {
+                    showToast('Menu item deleted');
+                    loadMenuTable();
+                } else {
+                    showToast('Failed to delete item', 'error');
+                }
+            } catch (err) {
+                showToast('Error deleting item', 'error');
+            }
+        };
+
+        // 6. OFFERS CRUD
+        async function loadOffersTable() {
+            const tbody = document.getElementById('offers-table-body');
+            tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;">Loading promotions...</td></tr>`;
+
+            try {
+                const response = await apiRequest('/api/offers/');
+                if (response.ok) {
+                    const offers = await response.json();
+                    if (offers.length === 0) {
+                        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--text-muted)">No offers found. Click Add to create one.</td></tr>`;
+                    } else {
+                        tbody.innerHTML = offers.map(offer => {
+                            const imgSrc = offer.image || 'https://placehold.co/100x100?text=' + encodeURIComponent(offer.title);
+                            const dateStr = new Date(offer.expiry_date).toLocaleDateString();
+                            return `
+                                <tr>
+                                    <td><img src="${imgSrc}" alt="${offer.title}"></td>
+                                    <td style="font-weight:600">${offer.title}</td>
+                                    <td style="font-weight:700">${offer.discount_percentage}%</td>
+                                    <td style="color: ${offer.is_expired ? 'var(--error)' : 'var(--text-main)'}">
+                                        ${dateStr} ${offer.is_expired ? '<span class="badge-status inactive">Expired</span>' : ''}
+                                    </td>
+                                    <td>
+                                        <span class="badge-status ${offer.is_active ? 'active' : 'inactive'}">
+                                            ${offer.is_active ? 'Active' : 'Paused'}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <div class="table-actions">
+                                            <button class="btn-action btn-action-edit" title="Edit" onclick="openEditOfferModal(${offer.id})">
+                                                <i data-lucide="edit"></i>
+                                            </button>
+                                            <button class="btn-action btn-action-delete" title="Delete" onclick="deleteOffer(${offer.id})">
+                                                <i data-lucide="trash-2"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            `;
+                        }).join('');
+                        initIcons();
+                    }
+                }
+            } catch (err) {
+                tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--error)">Error loading offers.</td></tr>`;
+            }
+        }
+
+        window.openAddOfferModal = function() {
+            offerForm.reset();
+            document.getElementById('offer-form-id').value = '';
+            document.getElementById('offer-img-preview-container').innerHTML = `<div class="image-preview-placeholder"><i data-lucide="image"></i> No Image Selected</div>`;
+            document.getElementById('offer-modal-title').textContent = 'Add Offer';
+            
+            // Set default expiry date to 7 days from now
+            const defaultExpiry = new Date();
+            defaultExpiry.setDate(defaultExpiry.getDate() + 7);
+            document.getElementById('offer-form-expiry').value = defaultExpiry.toISOString().split('T')[0];
+            
+            openModal('offer');
+            initIcons();
+        };
+
+        window.openEditOfferModal = async function(id) {
+            try {
+                const response = await apiRequest(`/api/offers/${id}/`);
+                if (response.ok) {
+                    const offer = await response.json();
+                    document.getElementById('offer-form-id').value = offer.id;
+                    document.getElementById('offer-form-title').value = offer.title;
+                    document.getElementById('offer-form-discount').value = offer.discount_percentage;
+                    document.getElementById('offer-form-expiry').value = offer.expiry_date;
+                    document.getElementById('offer-form-desc').value = offer.description || '';
+                    document.getElementById('offer-form-active').checked = offer.is_active;
+                    
+                    const previewContainer = document.getElementById('offer-img-preview-container');
+                    if (offer.image) {
+                        previewContainer.innerHTML = `<img src="${offer.image}" alt="Preview">`;
+                    } else {
+                        previewContainer.innerHTML = `<div class="image-preview-placeholder"><i data-lucide="image"></i> No Image Selected</div>`;
+                    }
+                    
+                    document.getElementById('offer-modal-title').textContent = 'Edit Offer';
+                    openModal('offer');
+                    initIcons();
+                }
+            } catch (err) {
+                showToast('Failed to load offer details', 'error');
+            }
+        };
+
+        offerForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const id = document.getElementById('offer-form-id').value;
+            
+            const formData = new FormData();
+            formData.append('title', document.getElementById('offer-form-title').value);
+            formData.append('discount_percentage', document.getElementById('offer-form-discount').value);
+            formData.append('expiry_date', document.getElementById('offer-form-expiry').value);
+            formData.append('description', document.getElementById('offer-form-desc').value);
+            formData.append('is_active', document.getElementById('offer-form-active').checked);
+            
+            const imgInput = document.getElementById('offer-form-img');
+            if (imgInput.files[0]) {
+                formData.append('image', imgInput.files[0]);
+            }
+
+            const url = id ? `/api/offers/${id}/` : '/api/offers/';
+            const method = id ? 'PUT' : 'POST';
+
+            try {
+                const response = await apiRequest(url, {
+                    method: method,
+                    body: formData
+                });
+
+                if (response.ok) {
+                    showToast(id ? 'Offer updated' : 'Offer created');
+                    closeModal('offer');
+                    loadOffersTable();
+                } else {
+                    const err = await response.json();
+                    showToast(err.title ? err.title[0] : 'Failed to save offer', 'error');
+                }
+            } catch (err) {
+                showToast('Offer submit error', 'error');
+            }
+        });
+
+        window.deleteOffer = async function(id) {
+            if (!confirm('Are you sure you want to delete this offer banner?')) return;
+            try {
+                const response = await apiRequest(`/api/offers/${id}/`, { method: 'DELETE' });
+                if (response.ok) {
+                    showToast('Offer deleted');
+                    loadOffersTable();
+                } else {
+                    showToast('Failed to delete offer', 'error');
+                }
+            } catch (err) {
+                showToast('Error deleting offer', 'error');
+            }
+        };
+
+        // 7. Modal management
+        window.openModal = function(type) {
+            document.getElementById(`${type}-modal`).classList.add('active');
+        };
+
+        window.closeModal = function(type) {
+            document.getElementById(`${type}-modal`).classList.remove('active');
+        };
+    });
+</script>
+{% endblock %}

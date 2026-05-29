@@ -1,0 +1,123 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}DineBoard - Digital Restaurant Menu{% endblock %}</title>
+    <!-- Fonts: Playfair Display + DM Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700;800&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Stylesheets -->
+    <link rel="stylesheet" href="{% static 'css/index.css' %}">
+    {% block extra_head %}{% endblock %}
+</head>
+<body>
+    <!-- Theme Initialization Script (prevents flashing) -->
+    <script>
+        const storedTheme = localStorage.getItem('theme');
+        if (storedTheme === 'light') {
+            document.body.classList.add('light-theme');
+        }
+    </script>
+
+    <!-- Global Toast Container -->
+    <div id="toast-container" class="toast-container"></div>
+
+    <!-- Main Content Block -->
+    {% block content %}{% endblock %}
+
+    <!-- Lucide Icons Library -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <!-- Base Utility JavaScript -->
+    <script>
+        // Initialize Lucide Icons
+        function initIcons() {
+            if (window.lucide) {
+                window.lucide.createIcons();
+            }
+        }
+        document.addEventListener('DOMContentLoaded', initIcons);
+
+        // Toast notifications helper
+        function showToast(message, type = 'success', duration = 4000) {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+
+            const toast = document.createElement('div');
+            toast.className = `toast glass-panel ${type}`;
+            
+            let iconName = 'check-circle';
+            if (type === 'error') iconName = 'alert-triangle';
+            if (type === 'info') iconName = 'info';
+
+            toast.innerHTML = `
+                <i data-lucide="${iconName}" style="flex-shrink: 0;"></i>
+                <span>${message}</span>
+            `;
+            
+            container.appendChild(toast);
+            initIcons();
+
+            // Animate out and remove
+            setTimeout(() => {
+                toast.style.animation = 'toast-in 0.3s forwards reverse cubic-bezier(0.175, 0.885, 0.32, 1.275)';
+                setTimeout(() => {
+                    toast.remove();
+                }, 300);
+            }, duration);
+        }
+
+        // Global Helper for cookie retrieval
+        function getCookie(name) {
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+                const cookies = document.cookie.split(';');
+                for (let i = 0; i < cookies.length; i++) {
+                    const cookie = cookies[i].trim();
+                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            return cookieValue;
+        }
+
+        // Global Theme Toggle Handler
+        function initThemeToggle() {
+            const btn = document.getElementById('theme-toggle-btn');
+            if (!btn) return;
+            
+            btn.addEventListener('click', () => {
+                document.body.classList.toggle('light-theme');
+                const isLight = document.body.classList.contains('light-theme');
+                localStorage.setItem('theme', isLight ? 'light' : 'dark');
+                
+                // Update icon
+                const icon = btn.querySelector('i');
+                if (icon) {
+                    if (isLight) {
+                        icon.setAttribute('data-lucide', 'moon');
+                    } else {
+                        icon.setAttribute('data-lucide', 'sun');
+                    }
+                    initIcons();
+                }
+            });
+
+            // Set initial icon state
+            const icon = btn.querySelector('i');
+            if (icon) {
+                const isLight = document.body.classList.contains('light-theme');
+                icon.setAttribute('data-lucide', isLight ? 'moon' : 'sun');
+                initIcons();
+            }
+        }
+    </script>
+    
+    {% block scripts %}{% endblock %}
+</body>
+</html>
